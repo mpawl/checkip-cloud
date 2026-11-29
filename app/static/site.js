@@ -2,6 +2,29 @@ const ipInput = document.querySelector('#ip');
 const curlCommand = document.querySelector('#curl-command');
 const jqCommand = document.querySelector('#jq-command');
 const announcement = document.querySelector('#announcement');
+const themeToggle = document.querySelector('.theme-toggle');
+const themeStorageKey = 'checkip.theme';
+
+function applyTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    themeToggle.setAttribute('aria-pressed', String(dark));
+}
+
+try {
+    applyTheme(localStorage.getItem(themeStorageKey) === 'dark');
+} catch {
+    // The toggle still works when browser storage is unavailable.
+}
+themeToggle.hidden = false;
+themeToggle.addEventListener('click', () => {
+    const dark = themeToggle.getAttribute('aria-pressed') === 'false';
+    applyTheme(dark);
+    try {
+        localStorage.setItem(themeStorageKey, dark ? 'dark' : 'light');
+    } catch {
+        // Keep the theme active for this page.
+    }
+});
 
 function updateCommands(value) {
     const candidate = value.trim();
