@@ -5,7 +5,6 @@ import xml.etree.ElementTree as ET
 from fastapi.testclient import TestClient
 
 from app import main
-from cloud_ip_checker.cloud_ip_checker import CloudIPChecker, DownloadError
 
 
 client = TestClient(main.app)
@@ -186,37 +185,3 @@ def test_provider_logos_are_local_and_contain_no_active_content():
             for name, value in element.attrib.items():
                 if name.rsplit("}", 1)[-1] == "href":
                     assert not value.lower().startswith(("http:", "https:", "javascript:", "data:"))
-
-
-def test_provider_downloads_have_a_hard_size_limit(monkeypatch):
-    class OversizedResponse:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def read(self, size):
-            assert size == 17
-            return b"x" * size
-
-    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: OversizedResponse())
-    checker = CloudIPChecker(max_download_bytes=16, max_retries=0)
-
-    try:
-        checker._fetch_url("test", "https://example.com/data")
-    except DownloadError as error:
-        assert "exceeds 16 bytes" in str(error)
-    else:
-        raise AssertionError("oversized provider response was accepted")
-
-
-def test_provider_downloads_reject_non_https_urls():
-    checker = CloudIPChecker(max_retries=0)
-
-    try:
-        checker._fetch_url("test", "file:///etc/passwd")
-    except DownloadError as error:
-        assert "Refusing non-HTTPS" in str(error)
-    else:
-        raise AssertionError("non-HTTPS provider URL was accepted")

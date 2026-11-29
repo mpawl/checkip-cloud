@@ -15,7 +15,6 @@ import time
 import urllib.request
 from typing import Any, Dict, List, Optional, Set, TypedDict
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
 
 # Keep bundled provider data independent of the process's current working directory.
 PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +27,6 @@ DEFAULT_TIMEOUT = 30.0
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_BACKOFF_FACTOR = 1.5
 DEFAULT_RETRY_DELAY = 0.5
-DEFAULT_MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024
 DEFAULT_USER_AGENT = "cloud-ip-checker/1.0"
 DEFAULT_LOG_FORMAT = "%(levelname)s: %(message)s"
 
@@ -134,7 +132,6 @@ class CloudIPChecker:
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_factor: float = DEFAULT_BACKOFF_FACTOR,
         retry_delay: float = DEFAULT_RETRY_DELAY,
-        max_download_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
         user_agent: str = DEFAULT_USER_AGENT,
         logger: Optional[logging.Logger] = None,
     ):
@@ -147,7 +144,6 @@ class CloudIPChecker:
             max_retries: Maximum retry attempts for failed downloads
             backoff_factor: Multiplier for retry delay (exponential backoff)
             retry_delay: Initial delay between retries in seconds
-            max_download_bytes: Maximum accepted size for one provider response
             user_agent: User-Agent header for HTTP requests
             logger: Optional logger instance (creates default if None)
         """
@@ -156,7 +152,6 @@ class CloudIPChecker:
         self.max_retries = max_retries
         self.backoff_factor = backoff_factor
         self.retry_delay = retry_delay
-        self.max_download_bytes = max_download_bytes
         self.user_agent = user_agent
         self.logger = logger or logging.getLogger(__name__)
         self.providers_data: Dict[str, Any] = {}
@@ -227,30 +222,14 @@ class CloudIPChecker:
 
     def _fetch_url(self, provider: str, url: str) -> bytes:
         """Fetch URL with retry logic and exponential backoff."""
-        parsed_url = urlsplit(url)
-        if parsed_url.scheme != "https" or not parsed_url.hostname:
-            raise DownloadError(f"Refusing non-HTTPS provider URL: {url}")
-
         last_error: Optional[BaseException] = None
         delay = self.retry_delay
 
         for attempt in range(self.max_retries + 1):
             try:
                 request = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
-                # The URL and the final redirect target are restricted to HTTPS.
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:  # nosec B310
-                    final_url = getattr(response, "geturl", lambda: url)()
-                    if urlsplit(final_url).scheme != "https":
-                        raise DownloadError(f"Refusing non-HTTPS provider redirect: {final_url}")
-                    raw_data = response.read(self.max_download_bytes + 1)
-                    if len(raw_data) > self.max_download_bytes:
-                        raise DownloadError(
-                            f"Provider {provider} response exceeds "
-                            f"{self.max_download_bytes} bytes"
-                        )
-                    return raw_data
-            except DownloadError:
-                raise
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    return response.read()
             except (HTTPError, URLError, socket.timeout) as exc:
                 last_error = exc
                 if attempt == self.max_retries:
