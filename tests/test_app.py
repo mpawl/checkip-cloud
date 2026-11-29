@@ -15,6 +15,11 @@ MATCH = {
 }
 
 
+def test_app_uses_bundled_provider_data_directory():
+    assert main.checker.data_dir == str(main.CHECKER_DATA_DIR)
+    assert main.CHECKER_DATA_DIR.is_dir()
+
+
 def stub_checker(monkeypatch):
     monkeypatch.setattr(main.checker, "is_ip_address", lambda value: value == "192.0.2.10")
     monkeypatch.setattr(main.checker, "lookup_ip", lambda value: [MATCH])

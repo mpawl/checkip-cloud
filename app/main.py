@@ -13,6 +13,7 @@ from cloud_ip_checker import CloudIPChecker
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
+CHECKER_DATA_DIR = APP_DIR.parent / "cloud_ip_checker" / "cloud_ip_data"
 MAX_IP_LENGTH = 39
 MAX_REQUEST_BODY = 8 * 1024
 
@@ -105,7 +106,7 @@ app.add_middleware(RequestBodyLimitMiddleware, max_bytes=MAX_REQUEST_BODY)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 
-checker = CloudIPChecker()
+checker = CloudIPChecker(data_dir=str(CHECKER_DATA_DIR))
 checker.download_files(force=False)
 checker.load_data()
 

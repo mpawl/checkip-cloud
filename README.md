@@ -20,7 +20,7 @@ checkip.cloud queries against the following providers:
 
 See [`cloud_ip_checker.py`](https://github.com/mpawl/cloud-ip-checker) for more information on where this data comes from and how the data sources can be updated. 
 
-The bundled provider data lives in [`cloud_ip_checker/cloud_ip_data/`](cloud_ip_checker/cloud_ip_data/). The checker resolves it relative to its Python module, so running from a different working directory does not change which data it uses. Set `CLOUD_IP_DATA_DIR` to use another data directory.
+The bundled provider data lives in [`cloud_ip_checker/cloud_ip_data/`](cloud_ip_checker/cloud_ip_data/). The web application passes that directory to `CloudIPChecker` explicitly, so Docker and local server runs do not depend on the process working directory. The bundled `cloud_ip_checker.py` remains byte-for-byte identical to its source repository.
 
 ## Web UI
 
