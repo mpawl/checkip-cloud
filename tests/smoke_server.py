@@ -29,7 +29,10 @@ def check_server(base_url):
             if time.monotonic() >= deadline:
                 raise
             time.sleep(1)
-    assert "Cloud IP Checker" in page
+    assert "Find the cloud service" in page
+    assert '<body class="air">' in page
+    assert "updateCommands" in request("/static/site.js")
+    assert ".air .page" in request("/static/site.css")
 
     for ip in ("104.16.0.1", "2606:4700::1"):
         result = json.loads(request("/api/ip/" + ip))
