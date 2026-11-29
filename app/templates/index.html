@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Look up an IP address to find matching cloud providers and services.">
     <title>checkip.cloud · Cloud IP lookup</title>
-    <link rel="icon" href="{{ url_for('favicon') }}" sizes="16x16 32x32 48x48" type="image/vnd.microsoft.icon">
-    <link rel="icon" href="{{ url_for('static', path='/favicon.svg') }}" sizes="any" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{{ url_for('static', path='/apple-touch-icon.png') }}" sizes="180x180">
-    <link rel="stylesheet" href="{{ url_for('static', path='/site.css') }}">
-    <script src="{{ url_for('static', path='/site.js') }}" defer></script>
+    <link rel="icon" href="{{ url_for('favicon').path }}" sizes="16x16 32x32 48x48" type="image/vnd.microsoft.icon">
+    <link rel="icon" href="{{ url_for('static', path='/favicon.svg').path }}" sizes="any" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ url_for('static', path='/apple-touch-icon.png').path }}" sizes="180x180">
+    <link rel="stylesheet" href="{{ url_for('static', path='/site.css').path }}">
+    <script src="{{ url_for('static', path='/site.js').path }}" defer></script>
 </head>
 <body class="air">
     <header class="site-header">
         <a class="brand" href="/" aria-label="checkip.cloud home">
-            <img src="{{ url_for('static', path='/favicon.svg') }}" width="32" height="32" alt="">
+            <img src="{{ url_for('static', path='/favicon.svg').path }}" width="32" height="32" alt="">
             <span>checkip.cloud</span>
         </a>
         <a class="github" href="https://github.com/mpawl/checkip-cloud" target="_blank" rel="noopener noreferrer" aria-label="Run your own checkip.cloud — view the GitHub repository">
@@ -66,7 +66,7 @@
                     {% set provider = providers.get(match.get('provider')) %}
                     <article class="result">
                         <header>
-                            {% if provider %}<span class="provider-mark" aria-hidden="true"><img src="{{ url_for('static', path='/providers/' ~ provider.logo) }}" alt=""></span>{% endif %}
+                            {% if provider %}<span class="provider-mark" aria-hidden="true"><img src="{{ url_for('static', path='/providers/' ~ provider.logo).path }}" alt=""></span>{% endif %}
                             <div class="result-title">
                                 <h3>{% if provider %}<a href="{{ provider.url }}" target="_blank" rel="noopener noreferrer">{{ provider.name }}</a>{% else %}{{ match.get('provider', 'Provider') }}{% endif %}</h3>
                                 <p>Published IP range</p>

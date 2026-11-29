@@ -53,6 +53,24 @@ def test_security_headers_are_applied():
         assert https_client.get("/").headers["strict-transport-security"] == "max-age=31536000"
 
 
+def test_assets_inherit_public_scheme_behind_tls_proxy():
+    class Assets(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag in {"link", "script", "img"}:
+                paths.append(attrs.get("src") or attrs["href"])
+
+    paths = []
+    with TestClient(main.app, base_url="http://internal-backend") as backend:
+        response = backend.post("/", data={"ip": "104.16.0.1"})
+        assert response.status_code == 200
+        Assets().feed(response.text)
+        assert {"/static/site.css", "/static/site.js", "/static/providers/cloudflare-icon.svg"} <= set(paths)
+        for path in paths:
+            assert path.startswith("/") and not path.startswith("//")
+            assert backend.get(path).status_code == 200
+
+
 def test_template_has_no_inline_script_or_style_and_secures_external_links():
     class MarkupParser(HTMLParser):
         def __init__(self):
