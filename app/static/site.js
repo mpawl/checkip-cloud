@@ -7,7 +7,10 @@ function updateCommands(value) {
     const candidate = value.trim();
     const isSafeIPv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(candidate)
         && candidate.split('.').every((part) => Number(part) <= 255);
-    const isSafeIPv6 = candidate.includes(':') && /^[0-9a-f:]+$/i.test(candidate);
+    let isSafeIPv6 = false;
+    if (candidate.includes(':') && /^[0-9a-f:.]+$/i.test(candidate)) {
+        isSafeIPv6 = URL.canParse(`http://[${candidate}]/`);
+    }
     const ip = candidate.length <= 39 && (isSafeIPv4 || isSafeIPv6)
         ? candidate
         : '104.16.0.1';
@@ -20,7 +23,7 @@ document.querySelectorAll('[data-example]').forEach((button) => {
     button.addEventListener('click', () => {
         ipInput.value = button.dataset.example;
         updateCommands(ipInput.value);
-        ipInput.focus();
+        ipInput.form.requestSubmit();
     });
 });
 

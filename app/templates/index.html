@@ -49,7 +49,7 @@
             </form>
 
             {% if error %}
-                <div id="feedback" class="message{% if 'not valid' in error or 'too long' in error %} error{% endif %}" role="status">
+                <div id="feedback" class="message{% if 'not a valid' in error or 'too long' in error %} error{% endif %}" role="status">
                     <strong>{% if 'not found' in error %}No matching cloud range{% else %}Check the IP address{% endif %}</strong>
                     {{ error }}
                 </div>
@@ -74,13 +74,13 @@
                         </header>
                         <dl>
                             {% for key, value in match.items() if key != 'provider' and key in ('cidr', 'service', 'serviceAreaDisplayName', 'region') %}
-                                <div><dt>{{ key }}</dt><dd>{% if value is string or value is number %}{{ value or '—' }}{% elif value is iterable %}{% for item in value %}<span class="item">{{ item }}</span>{% endfor %}{% else %}{{ value }}{% endif %}</dd></div>
+                                <div><dt>{{ key }}</dt><dd>{% if value is string or value is number %}{{ value if value != '' else '—' }}{% elif value is iterable %}{% for item in value %}<span class="item">{{ item }}</span>{% endfor %}{% else %}{{ value }}{% endif %}</dd></div>
                             {% endfor %}
                         </dl>
                         {% set extra = match.items() | rejectattr('0', 'in', ('provider', 'cidr', 'service', 'serviceAreaDisplayName', 'region')) | list %}
                         {% if extra %}
                             <details><summary>{{ extra|length }} more provider fields</summary><dl>
-                                {% for key, value in extra %}<div><dt>{{ key }}</dt><dd>{% if value is string or value is number %}{{ value or '—' }}{% elif value is iterable %}{% for item in value %}<span class="item">{{ item }}</span>{% endfor %}{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
+                                {% for key, value in extra %}<div><dt>{{ key }}</dt><dd>{% if value is string or value is number %}{{ value if value != '' else '—' }}{% elif value is iterable %}{% for item in value %}<span class="item">{{ item }}</span>{% endfor %}{% else %}{{ value }}{% endif %}</dd></div>{% endfor %}
                             </dl></details>
                         {% endif %}
                     </article>

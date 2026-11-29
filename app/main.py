@@ -132,7 +132,7 @@ def page_context(*, ip="", results=None, error=None, command_ip="104.16.0.1"):
         "ip": ip,
         "results": results,
         "error": error,
-        "command_ip": command_ip,
+        "command_ip": command_ip if "%" not in command_ip else "104.16.0.1",
         "providers": PROVIDERS,
         "provider_list": sorted(PROVIDERS.values(), key=lambda provider: provider["name"].casefold()),
         "json_response": json.dumps({"ip": ip, "matches": results}, indent=2, ensure_ascii=False) if results else "",
