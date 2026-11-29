@@ -1,4 +1,4 @@
-# checkip.cloud
+# [<img src="app/static/apple-touch-icon.png" width="32" height="32" alt=""> checkip.cloud](https://checkip.cloud)
 
 checkip.cloud is a simple web interface and API implementation of for [`cloud_ip_checker.py`](https://github.com/mpawl/cloud-ip-checker). It is implemented in Docker. This is the system behind the publicly available service [checkip.cloud](https://checkip.cloud). This repository is associated with the following repository:
 * [`cloud_ip_checker.py`](https://github.com/mpawl/cloud-ip-checker) is the logic behind this web implementation. 
