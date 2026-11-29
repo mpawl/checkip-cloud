@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request, Form
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from cloud_ip_checker import CloudIPChecker
 import uvicorn
@@ -11,6 +12,8 @@ if logging_enabled:
     logging.basicConfig(level=logging.INFO)
 
 app = FastAPI()
+static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 checker = CloudIPChecker()
@@ -21,6 +24,10 @@ def get_real_client_ip(request: Request) -> str:
     if request.client:
         return request.client.host
     return "unknown"
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(os.path.join(static_dir, "favicon.ico"), media_type="image/vnd.microsoft.icon")
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):

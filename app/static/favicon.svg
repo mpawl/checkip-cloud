@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Cloud Check — checkip.cloud</title>
+  <rect width="32" height="32" rx="8" fill="#2563eb"/>
+  <path d="M10 24a6 6 0 0 1-1-11.92A7.5 7.5 0 0 1 23.5 11a6.5 6.5 0 0 1-.5 13Z" fill="#fff"/>
+  <path d="m11 17 3.5 3.5L21 14" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
