@@ -38,17 +38,21 @@ def check_server(base_url):
         result = json.loads(request("/api/ip/" + ip))
         assert result["ip"] == ip
         assert any(match["provider"] == "Cloudflare" for match in result["matches"])
-        page = request("/", data=urlencode({"ip": ip}).encode())
-        assert "Cloudflare" in page and ip in page
+        for path in ("/?" + urlencode({"ip": ip}), "/ip/" + ip):
+            page = request(path)
+            assert "Cloudflare" in page and ip in page
 
     for ip, status, message in (
         ("not-an-ip", 400, "not-an-ip is not a valid IP address."),
         ("192.0.2.10", 404, "192.0.2.10 not found."),
     ):
         assert json.loads(request("/api/ip/" + ip, expected=status)) == {"error": message}
-        assert message in request("/", data=urlencode({"ip": ip}).encode())
+
+    assert "not-an-ip is not a valid IP address." in request("/?ip=not-an-ip", expected=400)
+    assert "No matching cloud range" in request("/ip/192.0.2.10")
 
     request("/", expected=422, data=b"", headers={"Content-Type": "application/x-www-form-urlencoded"})
+    assert "Cloudflare" in request("/", data=urlencode({"ip": "104.16.0.1"}).encode())
     multipart = (
         '--checkip-boundary\r\nContent-Disposition: form-data; name="ip"\r\n'
         '\r\n104.16.0.1\r\n--checkip-boundary--\r\n'
@@ -59,6 +63,7 @@ def check_server(base_url):
     )
     schema = json.loads(request("/openapi.json"))
     assert "/api/ip/{ip}" in schema["paths"]
+    assert "get" in schema["paths"]["/ip/{ip}"]
     assert "post" in schema["paths"]["/"]
     print("Production smoke checks passed: UI, IPv4/IPv6, forms, errors, OpenAPI")
 
