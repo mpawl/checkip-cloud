@@ -135,6 +135,32 @@ def client_host(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+@app.middleware("http")
+async def log_forwarded_client(request: Request, call_next):
+    response = await call_next(request)
+    if not logging_enabled:
+        return response
+
+    for header in ("do-connecting-ip", "x-forwarded-for"):
+        values = request.headers.getlist(header)
+        if not values:
+            continue
+        addresses = [value.strip() for field in values for value in field.split(",")]
+        if header == "do-connecting-ip" and len(addresses) != 1:
+            continue
+        try:
+            addresses = [canonical_ip(value) for value in addresses]
+        except ValueError:
+            continue
+        logging.info(
+            "Forwarded IP %s=%s request_client=%s %s %r status=%s",
+            header, ", ".join(addresses), client_host(request), request.method,
+            request.url.path, response.status_code,
+        )
+        break
+    return response
+
+
 def page_context(*, ip="", results=None, error=None, command_ip="104.16.0.1"):
     return {
         "ip": ip,

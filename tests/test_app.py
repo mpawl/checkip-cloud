@@ -1,4 +1,5 @@
 from html.parser import HTMLParser
+import logging
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -69,6 +70,35 @@ def test_assets_inherit_public_scheme_behind_tls_proxy():
         for path in paths:
             assert path.startswith("/") and not path.startswith("//")
             assert backend.get(path).status_code == 200
+
+
+def test_forwarded_ip_logging_on_not_found(monkeypatch, caplog):
+    monkeypatch.setattr(main, "logging_enabled", True)
+    caplog.set_level(logging.INFO)
+
+    response = client.get("/unmatched", headers={
+        "do-connecting-ip": "2001:db8::1", "x-forwarded-for": "192.0.2.10",
+    })
+
+    assert response.status_code == 404
+    assert "Forwarded IP do-connecting-ip=2001:db8::1 request_client=" in caplog.text
+    assert "GET '/unmatched' status=404" in caplog.text
+    assert "x-forwarded-for=" not in caplog.text
+
+    caplog.clear()
+    client.get("/unmatched", headers={
+        "do-connecting-ip": "invalid", "x-forwarded-for": "192.0.2.10, 198.51.100.2",
+    })
+    assert "Forwarded IP x-forwarded-for=192.0.2.10, 198.51.100.2" in caplog.text
+
+    caplog.clear()
+    client.get("/unmatched", headers={"x-forwarded-for": "invalid"})
+    client.get("/unmatched")
+    assert "Forwarded IP" not in caplog.text
+
+    monkeypatch.setattr(main, "logging_enabled", False)
+    client.get("/unmatched", headers={"do-connecting-ip": "192.0.2.10"})
+    assert "Forwarded IP" not in caplog.text
 
 
 def test_template_has_no_inline_script_or_style_and_secures_external_links():
