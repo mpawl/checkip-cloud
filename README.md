@@ -95,6 +95,15 @@ curl -s http://<host>/api/ip/2620:1ec:4::152 | jq
 }
 ```
 
+## Configuration
+
+* `ENABLE_LOGGING` enables application logs at `INFO` level when set to `true`. The app defaults to `false` when the variable is unset. The included Docker Compose configuration sets it to `true`. Uvicorn access logs are controlled separately.
+* `CHECKIP_HOST_BIND` sets the host address and port that Docker Compose uses to publish the container's port `8000`. It defaults to `127.0.0.1:8000`, the host's loopback address on port `8000`.
+
+When application logging is enabled, the app logs a valid `DO-Connecting-IP` value when supplied. It falls back to `X-Forwarded-For` if every address in the chain is valid. The log entry identifies the header and records the client address reported by Uvicorn separately.
+
+On DigitalOcean App Platform, set `ENABLE_LOGGING=true` in the web service's [runtime environment variables](https://docs.digitalocean.com/products/app-platform/how-to/use-environment-variables/).
+
 ## Development
 
 Runtime and development dependencies are pinned in the generated requirements files. To install the test dependencies and run the regression suite:
