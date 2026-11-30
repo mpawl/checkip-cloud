@@ -26,6 +26,13 @@ The bundled provider data lives in [`cloud_ip_checker/cloud_ip_data/`](cloud_ip_
 
 The web UI is simple. It takes an IP as input and prints output in a simple HTML table. 
 
+## Web lookups
+
+Open `/ip/<ip>` to look up a single IPv4 or IPv6 address in the browser. For example,
+`https://checkip.cloud/ip/104.16.0.1` shows the matches in the provider ranges the site tracks.
+You can bookmark or share the URL. The results reflect the provider data available when you open it.
+Lookup URLs can appear in browser history and web server access logs.
+
 ## API
 
 The API endpoint is available at `/api/ip/<ip here>`. A `JSON` object is returned to the query. Errors are returned if the IP is not found or if the input is not an IP address. 

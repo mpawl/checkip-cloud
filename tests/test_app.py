@@ -62,7 +62,7 @@ def test_assets_inherit_public_scheme_behind_tls_proxy():
 
     paths = []
     with TestClient(main.app, base_url="http://internal-backend") as backend:
-        response = backend.post("/", data={"ip": "104.16.0.1"})
+        response = backend.get("/ip/104.16.0.1")
         assert response.status_code == 200
         Assets().feed(response.text)
         assert {"/static/site.css", "/static/site.js", "/static/providers/cloudflare-icon.svg"} <= set(paths)
@@ -118,21 +118,81 @@ def test_api_rejects_invalid_ip(monkeypatch):
 def test_form_submission_renders_matches(monkeypatch):
     stub_checker(monkeypatch)
 
-    response = client.post("/", data={"ip": "192.0.2.10"})
+    assert '<form action="/" method="get">' in client.get("/").text
+    response = client.get("/", params={"ip": " 192.0.2.10 "})
 
+    assert response.history[0].status_code == 303
+    assert response.history[0].headers["location"] == "/ip/192.0.2.10"
+    assert response.url.path == "/ip/192.0.2.10"
     assert response.status_code == 200
     assert "Example Cloud" in response.text
     assert "192.0.2.0/24" in response.text
     assert 'id="json-response"' in response.text
 
 
+def test_legacy_post_redirects_to_get(monkeypatch):
+    stub_checker(monkeypatch)
+
+    response = client.post("/", data={"ip": "192.0.2.10"})
+
+    assert response.history[0].status_code == 303
+    assert response.request.method == "GET"
+    assert response.url.path == "/ip/192.0.2.10"
+    assert "Example Cloud" in response.text
+
+
 def test_form_submission_reports_invalid_ip(monkeypatch):
     stub_checker(monkeypatch)
 
-    response = client.post("/", data={"ip": "not-an-ip"})
+    response = client.get("/", params={"ip": "not-an-ip"})
+
+    assert response.status_code == 400
+    assert "not-an-ip is not a valid IP address." in response.text
+    assert client.get("/", params={"ip": ""}).status_code == 400
+
+
+def test_ipv6_spellings_redirect_to_shared_result():
+    for original, canonical in (
+        ("2606:4700:0000:0000:0000:0000:0000:0001", "2606:4700::1"),
+        ("2001:0DB8:0000:0000:0000:0000:192.0.2.123", "2001:db8::c000:27b"),
+    ):
+        expected = f"/ip/{canonical}"
+        form_redirect = client.get("/", params={"ip": original}, follow_redirects=False)
+        direct_redirect = client.get(f"/ip/{original}", follow_redirects=False)
+        assert form_redirect.headers["location"] == direct_redirect.headers["location"] == expected
+        response = client.get(expected)
+        assert response.status_code == 200
+        assert not response.history
+
+
+def test_valid_ip_with_no_provider_match_has_shareable_page():
+    response = client.get("/ip/192.0.2.10")
 
     assert response.status_code == 200
-    assert "not-an-ip is not a valid IP address." in response.text
+    assert 'value="192.0.2.10"' in response.text
+    assert "No match for 192.0.2.10 in the provider ranges we track." in response.text
+    assert client.get("/api/ip/192.0.2.10").status_code == 404
+
+
+def test_lookup_redirects_keep_the_public_origin_behind_tls_proxy():
+    with TestClient(main.app, base_url="http://internal-backend") as backend:
+        for path in ("/?ip=104.16.0.1", "/ip/104.16.0.1/", "/ip/104.16.0.1///"):
+            response = backend.get(path, follow_redirects=False)
+
+            assert response.is_redirect
+            assert response.headers["location"] == "/ip/104.16.0.1"
+            assert response.headers["cache-control"] == "no-store"
+
+
+def test_lookup_page_rejects_invalid_path_ips():
+    for ip in ("not-an-ip", "fe80::1%25eth0", "not-an%0Aip/", "1" * (main.MAX_LOOKUP_IP_LENGTH + 1)):
+        response = client.get(f"/ip/{ip}", follow_redirects=False)
+
+        assert response.status_code == 400
+        assert "location" not in response.headers
+        assert response.headers["cache-control"] == "no-store"
+
+    assert client.get("/ip/104.16.0.1/extra").status_code == 404
 
 
 def test_template_escapes_provider_data(monkeypatch):
@@ -143,7 +203,7 @@ def test_template_escapes_provider_data(monkeypatch):
         "service": "</pre><script>alert(1)</script>",
     }])
 
-    response = client.post("/", data={"ip": "192.0.2.10"})
+    response = client.get("/ip/192.0.2.10")
 
     assert response.status_code == 200
     assert "<script>alert(1)</script>" not in response.text
@@ -175,10 +235,10 @@ def test_rejects_oversized_request_bodies():
 def test_rejects_overlong_ip_without_silent_truncation(monkeypatch):
     monkeypatch.setattr(main.checker, "is_ip_address", lambda value: True)
 
-    response = client.post("/", data={"ip": "1" * (main.MAX_IP_LENGTH + 1)})
+    response = client.get("/", params={"ip": "1" * (main.MAX_LOOKUP_IP_LENGTH + 1)})
     api_response = client.get("/api/ip/" + "1" * (main.MAX_IP_LENGTH + 1))
 
-    assert response.status_code == 200
+    assert response.status_code == 400
     assert "IP address is too long." in response.text
     assert api_response.status_code == 400
     assert api_response.json() == {"error": "IP address is too long."}
@@ -187,9 +247,9 @@ def test_rejects_overlong_ip_without_silent_truncation(monkeypatch):
 def test_invalid_input_cannot_create_a_shell_command(monkeypatch):
     monkeypatch.setattr(main.checker, "is_ip_address", lambda value: False)
 
-    response = client.post("/", data={"ip": "$(touch /tmp/copied-command)"})
+    response = client.get("/", params={"ip": "$(touch /tmp/copied-command)"})
 
-    assert response.status_code == 200
+    assert response.status_code == 400
     assert "curl -sS https://checkip.cloud/api/ip/104.16.0.1" in response.text
     assert "curl -sS https://checkip.cloud/api/ip/$(touch" not in response.text
 

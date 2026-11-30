@@ -37,12 +37,12 @@
         </section>
 
         <section class="lookup" aria-label="IP lookup">
-            <form method="post">
+            <form action="/" method="get">
                 <label for="ip">IP address</label>
                 <div class="field-row">
                     <div class="input-wrap">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-                        <input id="ip" name="ip" type="text" value="{{ ip }}" placeholder="104.16.0.1" maxlength="39" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="examples feedback" required>
+                        <input id="ip" name="ip" type="text" value="{{ ip }}" placeholder="104.16.0.1" maxlength="{{ max_ip_length }}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="examples feedback" required>
                     </div>
                     <button class="primary" type="submit">Lookup IP <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
                 </div>
@@ -55,9 +55,14 @@
             </form>
 
             {% if error %}
-                <div id="feedback" class="message{% if 'not a valid' in error or 'too long' in error %} error{% endif %}" role="status">
-                    <strong>{% if 'not found' in error %}No matching cloud range{% else %}Check the IP address{% endif %}</strong>
+                <div id="feedback" class="message error" role="status">
+                    <strong>Check the IP address</strong>
                     {{ error }}
+                </div>
+            {% elif results == [] %}
+                <div id="feedback" class="message" role="status">
+                    <strong>No matching cloud range</strong>
+                    No match for {{ ip }} in the provider ranges we track.
                 </div>
             {% else %}
                 <div id="feedback" role="status"></div>
